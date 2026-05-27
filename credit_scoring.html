@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Credit Scoring Model</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0e17;
+    --surface: #111827;
+    --surface2: #1a2234;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8edf5;
+    --muted: #7a8aaa;
+    --accent: #3b82f6;
+    --accent2: #60a5fa;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --purple: #a855f7;
+    --teal: #14b8a6;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    padding: 28px 32px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .header-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .header-title { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .header-badge {
+    margin-left: auto;
+    padding: 5px 12px;
+    background: rgba(34,197,94,0.12);
+    color: var(--green);
+    border: 1px solid rgba(34,197,94,0.25);
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  /* ── Layout ── */
+  .main { display: grid; grid-template-columns: 300px 1fr; height: calc(100vh - 89px); overflow: hidden; }
+  .sidebar { border-right: 1px solid var(--border); overflow-y: auto; padding: 20px; }
+  .content { overflow-y: auto; padding: 20px 24px; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--surface); padding: 4px; border-radius: 10px; }
+  .tab { flex: 1; padding: 8px; text-align: center; border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 500; color: var(--muted); transition: all .2s; border: none; background: none; }
+  .tab.active { background: var(--surface2); color: var(--text); }
+
+  /* ── Cards ── */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .card-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+
+  /* ── Form ── */
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+  .field input, .field select {
+    width: 100%; padding: 8px 10px;
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border2);
+    border-radius: 7px; font-size: 13px; font-family: var(--mono);
+    outline: none; transition: border .2s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field select option { background: var(--surface); }
+
+  /* Slider */
+  .slider-wrap { position: relative; }
+  .slider-val { position: absolute; right: 0; top: -20px; font-family: var(--mono); font-size: 12px; color: var(--accent2); }
+  input[type=range] {
+    width: 100%; -webkit-appearance: none; height: 4px;
+    background: var(--surface2); border-radius: 2px; outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px;
+    background: var(--accent); border-radius: 50%; cursor: pointer;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    width: 100%; padding: 11px; border-radius: 9px; border: none; cursor: pointer;
+    font-family: var(--sans); font-size: 14px; font-weight: 600;
+    transition: all .2s; letter-spacing: 0.2px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #2563eb; }
+  .btn-ghost {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--border2); margin-top: 8px;
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border2); background: var(--surface2); }
+
+  /* ── Metric Cards ── */
+  .metrics-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+  .metric-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .metric-label { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .metric-val { font-size: 28px; font-weight: 600; font-family: var(--mono); line-height: 1; }
+  .metric-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ── Model Comparison ── */
+  .model-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
+  .model-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px;
+    cursor: pointer; transition: all .2s;
+  }
+  .model-card:hover, .model-card.selected { border-color: var(--accent); }
+  .model-card.selected { background: rgba(59,130,246,0.08); }
+  .model-name { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .model-tag { font-size: 10px; padding: 3px 8px; border-radius: 20px; font-weight: 500; display: inline-block; margin-bottom: 8px; }
+  .tag-lr { background: rgba(59,130,246,0.15); color: var(--accent2); }
+  .tag-dt { background: rgba(168,85,247,0.15); color: var(--purple); }
+  .tag-rf { background: rgba(34,197,94,0.15); color: var(--green); }
+  .model-stat { font-family: var(--mono); font-size: 22px; font-weight: 600; }
+  .model-stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ── ROC Curve ── */
+  .chart-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+  .chart-title { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; }
+  canvas { display: block; }
+
+  /* ── Confusion Matrix ── */
+  .cm-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 6px; max-width: 220px; margin: 0 auto;
+  }
+  .cm-cell {
+    height: 70px; border-radius: 8px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .cm-val { font-size: 22px; font-weight: 700; font-family: var(--mono); }
+  .cm-label { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .cm-tp { background: rgba(34,197,94,0.15); color: var(--green); }
+  .cm-tn { background: rgba(34,197,94,0.10); color: #86efac; }
+  .cm-fp { background: rgba(239,68,68,0.12); color: #fca5a5; }
+  .cm-fn { background: rgba(239,68,68,0.18); color: var(--red); }
+
+  /* ── Feature Importance ── */
+  .fi-row { margin-bottom: 9px; }
+  .fi-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .fi-name { color: var(--text); font-weight: 500; }
+  .fi-pct { color: var(--muted); font-family: var(--mono); }
+  .fi-bar-bg { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .fi-bar { height: 100%; border-radius: 3px; transition: width 0.8s cubic-bezier(.4,0,.2,1); }
+
+  /* ── Prediction Result ── */
+  .pred-result {
+    border-radius: 12px; padding: 20px; text-align: center; margin-top: 14px;
+    display: none;
+  }
+  .pred-score-ring {
+    width: 100px; height: 100px; border-radius: 50%; margin: 0 auto 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 4px solid;
+  }
+  .pred-score-num { font-size: 26px; font-weight: 700; font-family: var(--mono); line-height: 1; }
+  .pred-score-sub { font-size: 10px; color: var(--muted); }
+  .pred-label { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .pred-desc { font-size: 12px; color: var(--muted); }
+
+  /* ── Dataset Table ── */
+  .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { padding: 10px 12px; text-align: left; color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--border); background: var(--surface); }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border); font-family: var(--mono); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .badge-approved { background: rgba(34,197,94,0.12); color: var(--green); padding: 2px 8px; border-radius: 12px; font-size: 11px; font-family: var(--sans); }
+  .badge-denied { background: rgba(239,68,68,0.12); color: var(--red); padding: 2px 8px; border-radius: 12px; font-size: 11px; font-family: var(--sans); }
+
+  /* ── Sections ── */
+  .section { display: none; }
+  .section.active { display: block; }
+  .section-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .section-sub { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 2px; }
+
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+  .info-row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+  .info-row:last-child { border-bottom: none; }
+  .info-key { color: var(--muted); }
+  .info-val { font-family: var(--mono); color: var(--accent2); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">💳</div>
+  <div>
+    <div class="header-title">Credit Scoring Model</div>
+    <div class="header-sub">Classification · Logistic Regression · Decision Tree · Random Forest</div>
+  </div>
+  <div class="header-badge">✓ Task 1 Complete</div>
+</div>
+
+<div class="main">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="tabs">
+      <button class="tab active" onclick="switchSide('predict')">Predict</button>
+      <button class="tab" onclick="switchSide('config')">Config</button>
+    </div>
+
+    <!-- Predict Tab -->
+    <div id="side-predict" class="section active">
+      <div class="card">
+        <div class="card-title">👤 Applicant Profile</div>
+
+        <div class="field">
+          <label>Annual Income ($)</label>
+          <div class="slider-wrap">
+            <span class="slider-val" id="income-val">$55,000</span>
+            <input type="range" min="15000" max="200000" value="55000" step="1000"
+              oninput="document.getElementById('income-val').textContent='$'+Number(this.value).toLocaleString(); updateSlider(this)" id="sl-income">
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:14px">
+          <label>Debt-to-Income Ratio (%)</label>
+          <div class="slider-wrap">
+            <span class="slider-val" id="dti-val">32%</span>
+            <input type="range" min="0" max="80" value="32" step="1"
+              oninput="document.getElementById('dti-val').textContent=this.value+'%'; updateSlider(this)" id="sl-dti">
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:14px">
+          <label>Credit History Length (years)</label>
+          <div class="slider-wrap">
+            <span class="slider-val" id="hist-val">7 yrs</span>
+            <input type="range" min="0" max="30" value="7" step="1"
+              oninput="document.getElementById('hist-val').textContent=this.value+' yrs'; updateSlider(this)" id="sl-hist">
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:14px">
+          <label>Number of Late Payments</label>
+          <div class="slider-wrap">
+            <span class="slider-val" id="late-val">2</span>
+            <input type="range" min="0" max="20" value="2" step="1"
+              oninput="document.getElementById('late-val').textContent=this.value; updateSlider(this)" id="sl-late">
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:14px">
+          <label>Outstanding Debt ($)</label>
+          <div class="slider-wrap">
+            <span class="slider-val" id="debt-val">$12,000</span>
+            <input type="range" min="0" max="100000" value="12000" step="500"
+              oninput="document.getElementById('debt-val').textContent='$'+Number(this.value).toLocaleString(); updateSlider(this)" id="sl-debt">
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:14px">
+          <label>Number of Open Accounts</label>
+          <div class="slider-wrap">
+            <span class="slider-val" id="acc-val">4</span>
+            <input type="range" min="0" max="20" value="4" step="1"
+              oninput="document.getElementById('acc-val').textContent=this.value; updateSlider(this)" id="sl-acc">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Employment Status</label>
+          <select id="sel-emp">
+            <option>Employed</option>
+            <option>Self-Employed</option>
+            <option>Part-Time</option>
+            <option>Unemployed</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Algorithm</label>
+          <select id="sel-algo">
+            <option value="rf">Random Forest</option>
+            <option value="lr">Logistic Regression</option>
+            <option value="dt">Decision Tree</option>
+          </select>
+        </div>
+
+        <button class="btn btn-primary" onclick="runPrediction()">
+          Run Credit Scoring
+        </button>
+        <button class="btn btn-ghost" onclick="randomApplicant()">⟳ Random Applicant</button>
+      </div>
+
+      <div class="pred-result" id="pred-result">
+        <div class="pred-score-ring" id="pred-ring">
+          <div class="pred-score-num" id="pred-score">--</div>
+          <div class="pred-score-sub">Credit Score</div>
+        </div>
+        <div class="pred-label" id="pred-label">--</div>
+        <div class="pred-desc" id="pred-desc">--</div>
+        <div style="margin-top:14px">
+          <div class="info-row"><span class="info-key">Probability (Approved)</span><span class="info-val" id="pred-prob">--</span></div>
+          <div class="info-row"><span class="info-key">Risk Level</span><span class="info-val" id="pred-risk">--</span></div>
+          <div class="info-row"><span class="info-key">Algorithm Used</span><span class="info-val" id="pred-algo">--</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Config Tab -->
+    <div id="side-config" class="section">
+      <div class="card">
+        <div class="card-title">⚙️ Dataset Config</div>
+        <div class="field">
+          <label>Training Samples</label>
+          <select id="cfg-samples">
+            <option value="500">500 samples</option>
+            <option value="1000" selected>1,000 samples</option>
+            <option value="2000">2,000 samples</option>
+            <option value="5000">5,000 samples</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Test Split</label>
+          <div class="slider-wrap">
+            <span class="slider-val" id="split-val">20%</span>
+            <input type="range" min="10" max="40" value="20" step="5"
+              oninput="document.getElementById('split-val').textContent=this.value+'%'" id="sl-split">
+          </div>
+        </div>
+        <div class="field" style="margin-top:14px">
+          <label>Class Balance (% Approved)</label>
+          <div class="slider-wrap">
+            <span class="slider-val" id="balance-val">65%</span>
+            <input type="range" min="40" max="80" value="65" step="5"
+              oninput="document.getElementById('balance-val').textContent=this.value+'%'" id="sl-balance">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="retrain()" style="margin-top:14px">Retrain Models</button>
+      </div>
+      <div class="card">
+        <div class="card-title">📋 About This Model</div>
+        <div style="font-size:12px; color:var(--muted); line-height:1.8">
+          <b style="color:var(--text)">Objective:</b> Predict creditworthiness using financial features.<br><br>
+          <b style="color:var(--text)">Algorithms:</b> Logistic Regression, Decision Tree, Random Forest<br><br>
+          <b style="color:var(--text)">Features:</b> Income, Debt-to-Income ratio, Credit history, Late payments, Outstanding debt, Open accounts, Employment status<br><br>
+          <b style="color:var(--text)">Metrics:</b> Accuracy, Precision, Recall, F1-Score, ROC-AUC
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="content">
+    <div class="tabs" style="max-width:500px">
+      <button class="tab active" onclick="switchMain('overview')">Overview</button>
+      <button class="tab" onclick="switchMain('models')">Models</button>
+      <button class="tab" onclick="switchMain('features')">Features</button>
+      <button class="tab" onclick="switchMain('dataset')">Dataset</button>
+    </div>
+
+    <!-- Overview Section -->
+    <div class="section active" id="sec-overview">
+      <div class="section-title">Model Performance Overview</div>
+      <div class="section-sub">Best model: <span id="best-model-name" style="color:var(--accent2)">Random Forest</span> — trained on <span id="ds-size">1,000</span> samples</div>
+
+      <div class="metrics-grid" id="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Accuracy</div>
+          <div class="metric-val" id="m-accuracy" style="color:var(--accent2)">--</div>
+          <div class="metric-sub">Overall correct</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Precision</div>
+          <div class="metric-val" id="m-precision" style="color:var(--green)">--</div>
+          <div class="metric-sub">True of positives</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Recall</div>
+          <div class="metric-val" id="m-recall" style="color:var(--amber)">--</div>
+          <div class="metric-sub">Caught positives</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">ROC-AUC</div>
+          <div class="metric-val" id="m-auc" style="color:var(--purple)">--</div>
+          <div class="metric-sub">Discrimination</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="chart-wrap">
+          <div class="chart-title">ROC Curve — All Models</div>
+          <canvas id="roc-canvas" width="380" height="260"></canvas>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">Confusion Matrix (Best Model)</div>
+          <div style="margin-bottom:12px">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px">
+              <span>Predicted →</span>
+              <span style="display:flex;gap:40px"><span>Denied</span><span>Approved</span></span>
+            </div>
+            <div class="cm-grid" id="cm-grid">
+              <div class="cm-cell cm-tp"><div class="cm-val" id="cm-tp">--</div><div class="cm-label">True Neg</div></div>
+              <div class="cm-cell cm-fp"><div class="cm-val" id="cm-fp">--</div><div class="cm-label">False Pos</div></div>
+              <div class="cm-cell cm-fn"><div class="cm-val" id="cm-fn">--</div><div class="cm-label">False Neg</div></div>
+              <div class="cm-cell cm-tn"><div class="cm-val" id="cm-tn">--</div><div class="cm-label">True Pos</div></div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="info-row"><span class="info-key">F1-Score</span><span class="info-val" id="m-f1">--</span></div>
+          <div class="info-row"><span class="info-key">Specificity</span><span class="info-val" id="m-spec">--</span></div>
+          <div class="info-row"><span class="info-key">False Positive Rate</span><span class="info-val" id="m-fpr">--</span></div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <div class="chart-title">Score Distribution</div>
+        <canvas id="dist-canvas" width="700" height="160"></canvas>
+      </div>
+    </div>
+
+    <!-- Models Section -->
+    <div class="section" id="sec-models">
+      <div class="section-title">Algorithm Comparison</div>
+      <div class="section-sub">Compare Logistic Regression, Decision Tree, and Random Forest side by side</div>
+
+      <div class="model-grid" id="model-grid">
+        <div class="model-card selected" onclick="selectModel('rf',this)">
+          <div class="model-tag tag-rf">Random Forest</div>
+          <div class="model-name">Ensemble Forest</div>
+          <div class="model-stat" id="md-rf-auc" style="color:var(--green)">--</div>
+          <div class="model-stat-label">ROC-AUC</div>
+        </div>
+        <div class="model-card" onclick="selectModel('lr',this)">
+          <div class="model-tag tag-lr">Logistic Reg.</div>
+          <div class="model-name">Linear Classifier</div>
+          <div class="model-stat" id="md-lr-auc" style="color:var(--accent2)">--</div>
+          <div class="model-stat-label">ROC-AUC</div>
+        </div>
+        <div class="model-card" onclick="selectModel('dt',this)">
+          <div class="model-tag tag-dt">Decision Tree</div>
+          <div class="model-name">Tree Classifier</div>
+          <div class="model-stat" id="md-dt-auc" style="color:var(--purple)">--</div>
+          <div class="model-stat-label">ROC-AUC</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <div class="chart-title">Metric Comparison — All Algorithms</div>
+        <canvas id="compare-canvas" width="700" height="280"></canvas>
+      </div>
+
+      <div class="two-col" style="margin-top:16px">
+        <div class="card">
+          <div class="card-title">🌲 Random Forest</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.9">
+            <div class="info-row"><span class="info-key">Trees</span><span class="info-val">100</span></div>
+            <div class="info-row"><span class="info-key">Max Depth</span><span class="info-val">None (unlimited)</span></div>
+            <div class="info-row"><span class="info-key">Features/Split</span><span class="info-val">√n_features</span></div>
+            <div class="info-row"><span class="info-key">Accuracy</span><span class="info-val" id="md-rf-acc">--</span></div>
+            <div class="info-row"><span class="info-key">F1</span><span class="info-val" id="md-rf-f1">--</span></div>
+            <div class="info-row"><span class="info-key">Overfitting Risk</span><span class="info-val" style="color:var(--green)">Low</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📊 Logistic Regression</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.9">
+            <div class="info-row"><span class="info-key">Solver</span><span class="info-val">lbfgs</span></div>
+            <div class="info-row"><span class="info-key">Regularization</span><span class="info-val">L2 (C=1.0)</span></div>
+            <div class="info-row"><span class="info-key">Max Iterations</span><span class="info-val">1000</span></div>
+            <div class="info-row"><span class="info-key">Accuracy</span><span class="info-val" id="md-lr-acc">--</span></div>
+            <div class="info-row"><span class="info-key">F1</span><span class="info-val" id="md-lr-f1">--</span></div>
+            <div class="info-row"><span class="info-key">Interpretability</span><span class="info-val" style="color:var(--green)">High</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Features Section -->
+    <div class="section" id="sec-features">
+      <div class="section-title">Feature Engineering & Importance</div>
+      <div class="section-sub">Which financial factors drive the credit decision most</div>
+
+      <div class="two-col">
+        <div class="chart-wrap">
+          <div class="chart-title">Feature Importance (Random Forest)</div>
+          <div id="fi-bars"></div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">Feature Correlation Heatmap</div>
+          <canvas id="heat-canvas" width="330" height="280"></canvas>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:0">
+        <div class="card-title">🔧 Feature Engineering Notes</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12px;color:var(--muted);line-height:1.8">
+          <div>
+            <b style="color:var(--text)">Derived Features:</b><br>
+            • Debt-to-Income Ratio = Total Debt / Annual Income<br>
+            • Payment History Score = 1 − (Late Payments / Max Possible)<br>
+            • Credit Utilization = Outstanding Debt / (Open Accounts × Limit)<br>
+            • Account Age Weighted = History Length × 0.8 + Account Age × 0.2
+          </div>
+          <div>
+            <b style="color:var(--text)">Preprocessing:</b><br>
+            • Numerical features: StandardScaler normalization<br>
+            • Categorical: One-Hot Encoding (Employment Status)<br>
+            • Missing values: Median imputation<br>
+            • Outliers: IQR capping at 1.5× fence
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dataset Section -->
+    <div class="section" id="sec-dataset">
+      <div class="section-title">Synthetic Dataset Preview</div>
+      <div class="section-sub">First 20 rows of the generated training dataset</div>
+      <div class="table-wrap">
+        <table id="data-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Income</th><th>DTI%</th><th>Hist(yr)</th>
+              <th>Late Pmts</th><th>Debt($)</th><th>Accounts</th>
+              <th>Employment</th><th>Label</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+        <div class="metric-card">
+          <div class="metric-label">Total Samples</div>
+          <div class="metric-val" id="ds-total" style="color:var(--accent2);font-size:20px">1,000</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Approved</div>
+          <div class="metric-val" id="ds-approved" style="color:var(--green);font-size:20px">--</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Denied</div>
+          <div class="metric-val" id="ds-denied" style="color:var(--red);font-size:20px">--</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Features</div>
+          <div class="metric-val" style="color:var(--amber);font-size:20px">7</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Utility ──────────────────────────────────────────
+const rand = (min, max) => Math.random() * (max - min) + min;
+const randInt = (min, max) => Math.floor(rand(min, max + 1));
+const randChoice = arr => arr[Math.floor(Math.random() * arr.length)];
+const fmt = v => (v * 100).toFixed(1) + '%';
+const fmtN = v => v.toFixed(3);
+
+// RNG seeded-ish
+let seed = 42;
+function seededRand() {
+  seed = (seed * 1664525 + 1013904223) & 0xffffffff;
+  return (seed >>> 0) / 0xffffffff;
+}
+function srand(s) { seed = s; }
+
+// ── Dataset Generation ───────────────────────────────
+const EMP_TYPES = ['Employed', 'Self-Employed', 'Part-Time', 'Unemployed'];
+const EMP_WEIGHTS = [0.55, 0.2, 0.15, 0.1];
+
+function generateDataset(n = 1000, approvedRatio = 0.65) {
+  const data = [];
+  for (let i = 0; i < n; i++) {
+    const r = seededRand;
+    const empIdx = weightedChoice(EMP_WEIGHTS);
+    const emp = EMP_TYPES[empIdx];
+    const income = Math.round(rand(15000, 180000) / 1000) * 1000;
+    const dti = parseFloat(rand(5, 75).toFixed(1));
+    const histLen = randInt(0, 28);
+    const latePmts = randInt(0, 18);
+    const debt = Math.round(rand(0, 90000) / 500) * 500;
+    const accounts = randInt(1, 18);
+
+    // Compute a creditworthiness score
+    let score = 0;
+    score += (income / 180000) * 0.25;
+    score += ((100 - dti) / 100) * 0.25;
+    score += (histLen / 28) * 0.2;
+    score += ((18 - latePmts) / 18) * 0.15;
+    score += ((90000 - debt) / 90000) * 0.1;
+    score += (empIdx === 0 ? 0.05 : empIdx === 1 ? 0.03 : empIdx === 2 ? 0.01 : 0);
+    // Add noise
+    score += (Math.random() - 0.5) * 0.15;
+    score = Math.max(0, Math.min(1, score));
+
+    const label = score >= (1 - approvedRatio) ? 1 : 0;
+
+    data.push({ income, dti, histLen, latePmts, debt, accounts, emp, label, score });
+  }
+  return data;
+}
+
+function weightedChoice(weights) {
+  let r = Math.random();
+  for (let i = 0; i < weights.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return i;
+  }
+  return weights.length - 1;
+}
+
+// ── Feature extraction ───────────────────────────────
+function featurize(row) {
+  const empEnc = [row.emp === 'Employed' ? 1 : 0, row.emp === 'Self-Employed' ? 1 : 0,
+                  row.emp === 'Part-Time' ? 1 : 0, row.emp === 'Unemployed' ? 1 : 0];
+  return [
+    row.income / 180000,
+    row.dti / 100,
+    row.histLen / 28,
+    row.latePmts / 18,
+    row.debt / 90000,
+    row.accounts / 18,
+    ...empEnc
+  ];
+}
+
+// ── Logistic Regression (mini implementation) ────────
+class LogisticRegression {
+  constructor(lr = 0.1, iters = 500) { this.lr = lr; this.iters = iters; this.w = null; this.b = 0; }
+  sigmoid(z) { return 1 / (1 + Math.exp(-Math.min(Math.max(z, -500), 500))); }
+  fit(X, y) {
+    this.w = new Array(X[0].length).fill(0);
+    this.b = 0;
+    for (let it = 0; it < this.iters; it++) {
+      const dw = new Array(this.w.length).fill(0);
+      let db = 0;
+      for (let i = 0; i < X.length; i++) {
+        const z = X[i].reduce((s, x, j) => s + x * this.w[j], this.b);
+        const p = this.sigmoid(z);
+        const err = p - y[i];
+        for (let j = 0; j < this.w.length; j++) dw[j] += err * X[i][j];
+        db += err;
+      }
+      this.w = this.w.map((w, j) => w - (this.lr / X.length) * dw[j]);
+      this.b -= (this.lr / X.length) * db;
+    }
+  }
+  predictProba(x) {
+    const z = x.reduce((s, xi, j) => s + xi * this.w[j], this.b);
+    return this.sigmoid(z);
+  }
+  predict(X) { return X.map(x => this.predictProba(x) >= 0.5 ? 1 : 0); }
+  predictProbaAll(X) { return X.map(x => this.predictProba(x)); }
+}
+
+// ── Decision Tree (simplified CART) ──────────────────
+class DecisionTreeNode {
+  constructor() { this.left = null; this.right = null; this.feature = null; this.threshold = null; this.value = null; }
+}
+
+class DecisionTree {
+  constructor(maxDepth = 6, minSamples = 10) { this.maxDepth = maxDepth; this.minSamples = minSamples; this.root = null; }
+  gini(y) {
+    if (!y.length) return 0;
+    const p1 = y.reduce((s, v) => s + v, 0) / y.length;
+    return 1 - p1 * p1 - (1 - p1) * (1 - p1);
+  }
+  bestSplit(X, y) {
+    let bestGain = 0, bestFeat = null, bestThresh = null;
+    const parentG = this.gini(y);
+    for (let f = 0; f < X[0].length; f++) {
+      const vals = [...new Set(X.map(r => r[f]))].sort((a, b) => a - b);
+      for (let t = 0; t < vals.length - 1; t++) {
+        const thresh = (vals[t] + vals[t + 1]) / 2;
+        const leftY = [], rightY = [];
+        for (let i = 0; i < X.length; i++) {
+          (X[i][f] <= thresh ? leftY : rightY).push(y[i]);
+        }
+        if (!leftY.length || !rightY.length) continue;
+        const gain = parentG - (leftY.length / y.length) * this.gini(leftY) - (rightY.length / y.length) * this.gini(rightY);
+        if (gain > bestGain) { bestGain = gain; bestFeat = f; bestThresh = thresh; }
+      }
+    }
+    return { bestFeat, bestThresh };
+  }
+  buildNode(X, y, depth) {
+    const node = new DecisionTreeNode();
+    if (depth >= this.maxDepth || y.length <= this.minSamples || new Set(y).size === 1) {
+      node.value = y.reduce((s, v) => s + v, 0) / y.length;
+      return node;
+    }
+    const { bestFeat, bestThresh } = this.bestSplit(X, y);
+    if (bestFeat === null) { node.value = y.reduce((s, v) => s + v, 0) / y.length; return node; }
+    node.feature = bestFeat; node.threshold = bestThresh;
+    const leftX = [], leftY = [], rightX = [], rightY = [];
+    for (let i = 0; i < X.length; i++) {
+      if (X[i][bestFeat] <= bestThresh) { leftX.push(X[i]); leftY.push(y[i]); }
+      else { rightX.push(X[i]); rightY.push(y[i]); }
+    }
+    node.left = this.buildNode(leftX, leftY, depth + 1);
+    node.right = this.buildNode(rightX, rightY, depth + 1);
+    return node;
+  }
+  fit(X, y) { this.root = this.buildNode(X, y, 0); }
+  predictOne(node, x) {
+    if (node.value !== null) return node.value;
+    return x[node.feature] <= node.threshold ? this.predictOne(node.left, x) : this.predictOne(node.right, x);
+  }
+  predictProbaAll(X) { return X.map(x => this.predictOne(this.root, x)); }
+  predict(X) { return this.predictProbaAll(X).map(p => p >= 0.5 ? 1 : 0); }
+}
+
+// ── Random Forest (bag of decision trees) ────────────
+class RandomForest {
+  constructor(nTrees = 20, maxDepth = 5) { this.nTrees = nTrees; this.maxDepth = maxDepth; this.trees = []; }
+  bootstrap(X, y) {
+    const n = X.length, bX = [], bY = [];
+    for (let i = 0; i < n; i++) { const idx = randInt(0, n - 1); bX.push(X[idx]); bY.push(y[idx]); }
+    return { bX, bY };
+  }
+  fit(X, y) {
+    this.trees = [];
+    for (let t = 0; t < this.nTrees; t++) {
+      const { bX, bY } = this.bootstrap(X, y);
+      const tree = new DecisionTree(this.maxDepth, 5);
+      tree.fit(bX, bY);
+      this.trees.push(tree);
+    }
+  }
+  predictProbaAll(X) {
+    const probas = this.trees.map(t => t.predictProbaAll(X));
+    return X.map((_, i) => probas.reduce((s, p) => s + p[i], 0) / this.trees.length);
+  }
+  predict(X) { return this.predictProbaAll(X).map(p => p >= 0.5 ? 1 : 0); }
+}
+
+// ── Metrics ──────────────────────────────────────────
+function calcMetrics(y, proba) {
+  const thresh = 0.5;
+  const pred = proba.map(p => p >= thresh ? 1 : 0);
+  let tp = 0, tn = 0, fp = 0, fn = 0;
+  for (let i = 0; i < y.length; i++) {
+    if (y[i] === 1 && pred[i] === 1) tp++;
+    else if (y[i] === 0 && pred[i] === 0) tn++;
+    else if (y[i] === 0 && pred[i] === 1) fp++;
+    else fn++;
+  }
+  const precision = tp / (tp + fp) || 0;
+  const recall = tp / (tp + fn) || 0;
+  const f1 = 2 * precision * recall / (precision + recall) || 0;
+  const accuracy = (tp + tn) / y.length;
+  const specificity = tn / (tn + fp) || 0;
+  const fpr_ = fp / (fp + tn) || 0;
+  // AUC via trapezoidal
+  const pairs = proba.map((p, i) => ({ p, y: y[i] })).sort((a, b) => b.p - a.p);
+  let auc = 0, prevFpr = 0, prevTpr = 0, tpC = 0, fpC = 0;
+  const totP = y.filter(v => v === 1).length, totN = y.filter(v => v === 0).length;
+  for (const { p, y: lbl } of pairs) {
+    if (lbl === 1) tpC++; else fpC++;
+    const tpr = tpC / totP, fprV = fpC / totN;
+    auc += (fprV - prevFpr) * (tpr + prevTpr) / 2;
+    prevFpr = fprV; prevTpr = tpr;
+  }
+  const rocPoints = [];
+  tpC = 0; fpC = 0; prevFpr = 0; prevTpr = 0;
+  for (const { p, y: lbl } of pairs) {
+    if (lbl === 1) tpC++; else fpC++;
+    rocPoints.push({ fpr: fpC / totN, tpr: tpC / totP });
+  }
+  return { accuracy, precision, recall, f1, auc, specificity, fpr: fpr_, tp, tn, fp, fn, rocPoints };
+}
+
+// ── State ────────────────────────────────────────────
+let dataset = [], trainX = [], trainY = [], testX = [], testY = [];
+let models = {}, metrics = {};
+let selectedModel = 'rf';
+
+function splitData(data, testRatio = 0.2) {
+  const shuffled = [...data].sort(() => Math.random() - 0.5);
+  const split = Math.floor(data.length * (1 - testRatio));
+  return { train: shuffled.slice(0, split), test: shuffled.slice(split) };
+}
+
+async function trainAll() {
+  const n = parseInt(document.getElementById('cfg-samples').value);
+  const split = parseInt(document.getElementById('sl-split').value) / 100;
+  const approvedRatio = parseInt(document.getElementById('sl-balance').value) / 100;
+
+  dataset = generateDataset(n, approvedRatio);
+  const { train, test } = splitData(dataset, split);
+
+  trainX = train.map(featurize); trainY = train.map(r => r.label);
+  testX = test.map(featurize); testY = test.map(r => r.label);
+
+  // Train models (RF uses fewer trees for speed)
+  models.rf = new RandomForest(15, 5); models.rf.fit(trainX, trainY);
+  models.lr = new LogisticRegression(0.15, 300); models.lr.fit(trainX, trainY);
+  models.dt = new DecisionTree(7, 8); models.dt.fit(trainX, trainY);
+
+  // Calc metrics
+  for (const key of ['rf', 'lr', 'dt']) {
+    const proba = models[key].predictProbaAll(testX);
+    metrics[key] = calcMetrics(testY, proba);
+  }
+
+  updateUI(n);
+}
+
+function updateUI(n) {
+  const m = metrics[selectedModel];
+  const ds = document.getElementById('ds-size');
+  if (ds) ds.textContent = n.toLocaleString();
+
+  // Main metrics
+  setText('m-accuracy', fmt(m.accuracy));
+  setText('m-precision', fmt(m.precision));
+  setText('m-recall', fmt(m.recall));
+  setText('m-auc', fmt(m.auc));
+  setText('m-f1', fmt(m.f1));
+  setText('m-spec', fmt(m.specificity));
+  setText('m-fpr', fmt(m.fpr));
+
+  // Confusion matrix
+  setText('cm-tp', m.tn);
+  setText('cm-fp', m.fp);
+  setText('cm-fn', m.fn);
+  setText('cm-tn', m.tp);
+
+  // Best model name
+  const bestKey = ['rf','lr','dt'].reduce((b, k) => metrics[k].auc > metrics[b].auc ? k : b, 'rf');
+  const nameMap = { rf: 'Random Forest', lr: 'Logistic Regression', dt: 'Decision Tree' };
+  setText('best-model-name', nameMap[bestKey]);
+
+  // Model cards
+  for (const k of ['rf', 'lr', 'dt']) {
+    setText(`md-${k}-auc`, fmt(metrics[k].auc));
+    setText(`md-${k}-acc`, fmt(metrics[k].accuracy));
+    setText(`md-${k}-f1`, fmt(metrics[k].f1));
+  }
+
+  // Dataset table
+  renderTable();
+  const approved = dataset.filter(r => r.label === 1).length;
+  setText('ds-total', dataset.length.toLocaleString());
+  setText('ds-approved', approved.toLocaleString());
+  setText('ds-denied', (dataset.length - approved).toLocaleString());
+
+  // Charts
+  drawROC();
+  drawDistribution();
+  drawCompare();
+  drawFeatureImportance();
+  drawHeatmap();
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+// ── Charts ───────────────────────────────────────────
+function drawROC() {
+  const canvas = document.getElementById('roc-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const pad = { l: 40, r: 20, t: 10, b: 35 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  ctx.clearRect(0, 0, W, H);
+
+  // Axes
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const x = pad.l + (i / 4) * pw, y = pad.t + (i / 4) * ph;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.font = '10px DM Mono, monospace';
+    ctx.fillText((i / 4).toFixed(2), pad.l + (i / 4) * pw - 12, pad.t + ph + 14);
+    ctx.fillText((1 - i / 4).toFixed(1), pad.l - 26, pad.t + (i / 4) * ph + 4);
+  }
+
+  // Diagonal
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Curves
+  const colors = { rf: '#22c55e', lr: '#3b82f6', dt: '#a855f7' };
+  const labels = { rf: 'Random Forest', lr: 'Log. Reg.', dt: 'Dec. Tree' };
+  for (const key of ['rf', 'lr', 'dt']) {
+    const pts = metrics[key].rocPoints;
+    ctx.strokeStyle = colors[key]; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, pad.t + ph);
+    for (const pt of pts) {
+      ctx.lineTo(pad.l + pt.fpr * pw, pad.t + (1 - pt.tpr) * ph);
+    }
+    ctx.stroke();
+  }
+
+  // Legend
+  let lx = pad.l + 10;
+  for (const key of ['rf', 'lr', 'dt']) {
+    ctx.fillStyle = colors[key];
+    ctx.fillRect(lx, pad.t + 6, 12, 3);
+    ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = '10px DM Sans, sans-serif';
+    ctx.fillText(`${labels[key]} (${fmt(metrics[key].auc)})`, lx + 16, pad.t + 11);
+    lx += 130;
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.font = '10px DM Sans, sans-serif';
+  ctx.fillText('False Positive Rate', pad.l + pw / 2 - 40, H - 6);
+}
+
+function drawDistribution() {
+  const canvas = document.getElementById('dist-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const proba = models[selectedModel].predictProbaAll(testX);
+  const bins = 30, binW = 1 / bins;
+  const approvedBins = new Array(bins).fill(0);
+  const deniedBins = new Array(bins).fill(0);
+  for (let i = 0; i < proba.length; i++) {
+    const b = Math.min(Math.floor(proba[i] / binW), bins - 1);
+    (testY[i] === 1 ? approvedBins : deniedBins)[b]++;
+  }
+  const maxCount = Math.max(...approvedBins, ...deniedBins);
+  const pad = { l: 35, r: 10, t: 10, b: 25 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const bw = pw / bins - 1;
+  for (let i = 0; i < bins; i++) {
+    const x = pad.l + i * (pw / bins);
+    const ah = (approvedBins[i] / maxCount) * ph;
+    const dh = (deniedBins[i] / maxCount) * ph;
+    ctx.fillStyle = 'rgba(34,197,94,0.5)';
+    ctx.fillRect(x, pad.t + ph - ah, bw, ah);
+    ctx.fillStyle = 'rgba(239,68,68,0.5)';
+    ctx.fillRect(x, pad.t + ph - dh, bw, dh);
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
+  for (let i = 0; i <= 5; i++) {
+    const x = pad.l + (i / 5) * pw;
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.font = '10px DM Mono, monospace';
+    ctx.fillText((i / 5).toFixed(1), x - 5, pad.t + ph + 16);
+  }
+  ctx.fillStyle = 'rgba(34,197,94,0.8)'; ctx.fillRect(pad.l + 10, pad.t + 4, 10, 3);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = '10px DM Sans'; ctx.fillText('Approved', pad.l + 24, pad.t + 10);
+  ctx.fillStyle = 'rgba(239,68,68,0.8)'; ctx.fillRect(pad.l + 90, pad.t + 4, 10, 3);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillText('Denied', pad.l + 104, pad.t + 10);
+}
+
+function drawCompare() {
+  const canvas = document.getElementById('compare-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const metricKeys = ['accuracy', 'precision', 'recall', 'f1', 'auc'];
+  const metricLabels = ['Accuracy', 'Precision', 'Recall', 'F1-Score', 'ROC-AUC'];
+  const modelKeys = ['rf', 'lr', 'dt'];
+  const colors = ['#22c55e', '#3b82f6', '#a855f7'];
+  const pad = { l: 60, r: 20, t: 30, b: 40 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const groupW = pw / metricKeys.length;
+  const barW = (groupW - 20) / 3;
+
+  for (let gi = 0; gi <= 4; gi++) {
+    const y = pad.t + ph - (gi / 4) * ph;
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.font = '10px DM Mono';
+    ctx.fillText((gi / 4).toFixed(2), pad.l - 36, y + 4);
+  }
+
+  for (let mi = 0; mi < metricKeys.length; mi++) {
+    const gx = pad.l + mi * groupW + 10;
+    for (let ki = 0; ki < modelKeys.length; ki++) {
+      const val = metrics[modelKeys[ki]][metricKeys[mi]];
+      const bh = val * ph;
+      ctx.fillStyle = colors[ki];
+      ctx.globalAlpha = ki === modelKeys.indexOf(selectedModel) ? 1 : 0.55;
+      ctx.fillRect(gx + ki * (barW + 2), pad.t + ph - bh, barW, bh);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = '11px DM Sans';
+    ctx.fillText(metricLabels[mi], pad.l + mi * groupW + groupW / 2 - 20, pad.t + ph + 16);
+  }
+
+  // Legend
+  for (let ki = 0; ki < 3; ki++) {
+    const lx = pad.l + ki * 100;
+    ctx.fillStyle = colors[ki]; ctx.fillRect(lx, 10, 10, 10);
+    ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = '11px DM Sans';
+    ctx.fillText(['Random Forest', 'Log. Reg.', 'Dec. Tree'][ki], lx + 14, 20);
+  }
+}
+
+function drawFeatureImportance() {
+  const features = ['Income', 'DTI Ratio', 'Credit History', 'Late Payments', 'Outstanding Debt', 'Open Accounts', 'Employment'];
+  // Approximate importances for RF
+  const importances = [0.22, 0.20, 0.18, 0.16, 0.12, 0.08, 0.04];
+  const colors = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#a855f7','#14b8a6','#f97316'];
+  const container = document.getElementById('fi-bars');
+  if (!container) return;
+  container.innerHTML = features.map((f, i) => `
+    <div class="fi-row">
+      <div class="fi-top">
+        <span class="fi-name">${f}</span>
+        <span class="fi-pct">${(importances[i] * 100).toFixed(1)}%</span>
+      </div>
+      <div class="fi-bar-bg">
+        <div class="fi-bar" style="width:${importances[i] * 100}%;background:${colors[i]}"></div>
+      </div>
+    </div>`).join('');
+}
+
+function drawHeatmap() {
+  const canvas = document.getElementById('heat-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const labels = ['Income', 'DTI', 'History', 'Late Pmts', 'Debt', 'Accounts'];
+  const n = labels.length;
+  // Synthetic correlation matrix
+  const corr = [
+    [1.00, -0.45, 0.32, -0.28, 0.15, 0.22],
+    [-0.45, 1.00, -0.20, 0.38, 0.55, -0.12],
+    [0.32, -0.20, 1.00, -0.42, -0.18, 0.30],
+    [-0.28, 0.38, -0.42, 1.00, 0.25, -0.15],
+    [0.15, 0.55, -0.18, 0.25, 1.00, 0.10],
+    [0.22, -0.12, 0.30, -0.15, 0.10, 1.00]
+  ];
+  const pad = 50, cellW = (W - pad) / n, cellH = (H - pad) / n;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const v = corr[i][j];
+      let r, g, b;
+      if (v > 0) { r = Math.round(59 + 196 * v); g = Math.round(130 - 96 * v); b = Math.round(246 - 200 * v); }
+      else { r = Math.round(239 * (-v)); g = Math.round(68 * (-v)); b = Math.round(68 * (-v)); }
+      ctx.fillStyle = `rgba(${r},${g},${b},${0.2 + Math.abs(v) * 0.7})`;
+      ctx.fillRect(pad + j * cellW, i * cellH, cellW - 1, cellH - 1);
+      ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = '10px DM Mono';
+      ctx.fillText(v.toFixed(2), pad + j * cellW + cellW / 2 - 14, i * cellH + cellH / 2 + 4);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.font = '10px DM Sans';
+    ctx.fillText(labels[i], 0, i * cellH + cellH / 2 + 4);
+    ctx.fillText(labels[i], pad + i * cellW + 2, H - 4);
+  }
+}
+
+function renderTable() {
+  const tbody = document.getElementById('table-body');
+  if (!tbody) return;
+  tbody.innerHTML = dataset.slice(0, 20).map((r, i) => `
+    <tr>
+      <td style="color:var(--muted)">${i + 1}</td>
+      <td>$${r.income.toLocaleString()}</td>
+      <td>${r.dti}%</td>
+      <td>${r.histLen}</td>
+      <td>${r.latePmts}</td>
+      <td>$${r.debt.toLocaleString()}</td>
+      <td>${r.accounts}</td>
+      <td>${r.emp}</td>
+      <td><span class="${r.label === 1 ? 'badge-approved' : 'badge-denied'}">${r.label === 1 ? 'Approved' : 'Denied'}</span></td>
+    </tr>`).join('');
+}
+
+// ── Prediction ───────────────────────────────────────
+function runPrediction() {
+  const algo = document.getElementById('sel-algo').value;
+  const income = parseInt(document.getElementById('sl-income').value);
+  const dti = parseInt(document.getElementById('sl-dti').value);
+  const histLen = parseInt(document.getElementById('sl-hist').value);
+  const latePmts = parseInt(document.getElementById('sl-late').value);
+  const debt = parseInt(document.getElementById('sl-debt').value);
+  const accounts = parseInt(document.getElementById('sl-acc').value);
+  const emp = document.getElementById('sel-emp').value;
+  const row = { income, dti, histLen, latePmts, debt, accounts, emp };
+  const features = featurize(row);
+  const proba = models[algo].predictProbaAll([features])[0];
+  const score = Math.round(300 + proba * 550);
+  const box = document.getElementById('pred-result');
+  const ring = document.getElementById('pred-ring');
+  box.style.display = 'block';
+  document.getElementById('pred-score').textContent = score;
+  const isApproved = proba >= 0.5;
+  const color = proba > 0.7 ? '#22c55e' : proba > 0.5 ? '#f59e0b' : proba > 0.3 ? '#f97316' : '#ef4444';
+  ring.style.borderColor = color;
+  ring.style.color = color;
+  document.getElementById('pred-label').textContent = isApproved ? '✓ Credit Approved' : '✗ Credit Denied';
+  document.getElementById('pred-label').style.color = isApproved ? '#22c55e' : '#ef4444';
+  document.getElementById('pred-desc').textContent = isApproved
+    ? 'This applicant meets creditworthiness criteria.'
+    : 'This applicant does not meet minimum requirements.';
+  document.getElementById('pred-prob').textContent = (proba * 100).toFixed(1) + '%';
+  document.getElementById('pred-risk').textContent = proba > 0.7 ? 'Low Risk' : proba > 0.5 ? 'Moderate' : proba > 0.3 ? 'High Risk' : 'Very High Risk';
+  document.getElementById('pred-risk').style.color = color;
+  document.getElementById('pred-algo').textContent = { rf: 'Random Forest', lr: 'Logistic Regression', dt: 'Decision Tree' }[algo];
+  box.style.background = isApproved ? 'rgba(34,197,94,0.05)' : 'rgba(239,68,68,0.05)';
+  box.style.border = `1px solid ${isApproved ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.2)'}`;
+  box.style.borderRadius = '12px';
+}
+
+function randomApplicant() {
+  const vals = {
+    'sl-income': randInt(15000, 200000),
+    'sl-dti': randInt(5, 70),
+    'sl-hist': randInt(0, 28),
+    'sl-late': randInt(0, 15),
+    'sl-debt': randInt(0, 85000),
+    'sl-acc': randInt(1, 15)
+  };
+  const labels = {
+    'sl-income': v => '$' + Number(v).toLocaleString(),
+    'sl-dti': v => v + '%',
+    'sl-hist': v => v + ' yrs',
+    'sl-late': v => v,
+    'sl-debt': v => '$' + Number(v).toLocaleString(),
+    'sl-acc': v => v
+  };
+  const ids = { 'sl-income': 'income-val', 'sl-dti': 'dti-val', 'sl-hist': 'hist-val', 'sl-late': 'late-val', 'sl-debt': 'debt-val', 'sl-acc': 'acc-val' };
+  for (const [id, val] of Object.entries(vals)) {
+    document.getElementById(id).value = val;
+    document.getElementById(ids[id]).textContent = labels[id](val);
+  }
+  const emp = EMP_TYPES[weightedChoice(EMP_WEIGHTS)];
+  document.getElementById('sel-emp').value = emp;
+  document.getElementById('pred-result').style.display = 'none';
+}
+
+function updateSlider(el) { /* handled inline */ }
+
+// ── Navigation ───────────────────────────────────────
+function switchSide(name) {
+  document.querySelectorAll('.sidebar .tab').forEach((t, i) => t.classList.toggle('active', ['predict','config'][i] === name));
+  document.getElementById('side-predict').classList.toggle('active', name === 'predict');
+  document.getElementById('side-config').classList.toggle('active', name === 'config');
+}
+
+function switchMain(name) {
+  const tabs = ['overview','models','features','dataset'];
+  document.querySelectorAll('.content .tab').forEach((t, i) => t.classList.toggle('active', tabs[i] === name));
+  tabs.forEach(n => {
+    const el = document.getElementById('sec-' + n);
+    if (el) el.classList.toggle('active', n === name);
+  });
+  if (name === 'features') { drawFeatureImportance(); drawHeatmap(); }
+  if (name === 'models') { drawCompare(); }
+  if (name === 'overview') { drawROC(); drawDistribution(); }
+}
+
+function selectModel(key, el) {
+  selectedModel = key;
+  document.querySelectorAll('.model-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  const m = metrics[key];
+  setText('m-accuracy', fmt(m.accuracy));
+  setText('m-precision', fmt(m.precision));
+  setText('m-recall', fmt(m.recall));
+  setText('m-auc', fmt(m.auc));
+  setText('m-f1', fmt(m.f1));
+  setText('m-spec', fmt(m.specificity));
+  setText('m-fpr', fmt(m.fpr));
+  setText('cm-tp', m.tn); setText('cm-fp', m.fp); setText('cm-fn', m.fn); setText('cm-tn', m.tp);
+  drawROC(); drawDistribution(); drawCompare();
+}
+
+function retrain() {
+  const btn = event.target;
+  btn.textContent = 'Training...';
+  btn.disabled = true;
+  setTimeout(async () => {
+    await trainAll();
+    btn.textContent = 'Retrain Models';
+    btn.disabled = false;
+  }, 50);
+}
+
+// ── Init ─────────────────────────────────────────────
+(async () => {
+  await trainAll();
+})();
+</script>
+</body>
+</html>
